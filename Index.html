@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SplitLog</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SplitLog" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --card: #141416;
+      --card-2: #1c1c20;
+      --border: #2a2a30;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --orange: #f97316;
+      --orange-dim: rgba(249, 115, 22, 0.16);
+      --green: #22c55e;
+      --green-dim: rgba(34, 197, 94, 0.16);
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding-bottom: 110px;
+    }
+    .app { max-width: 520px; margin: 0 auto; padding: 14px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 2px 14px;
+    }
+    .brand { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; }
+    .brand span { color: var(--orange); }
+    .tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      background: var(--card); padding: 4px; border-radius: 14px;
+      border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .tab {
+      background: transparent; color: var(--muted); border: 0;
+      padding: 10px 6px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      cursor: pointer; min-height: 40px;
+    }
+    .tab.active { background: var(--orange); color: #0a0a0a; }
+    .splits { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
+    .split-pill {
+      flex: 0 0 auto; border: 1px solid var(--border); background: var(--card);
+      color: var(--text); padding: 10px 16px; border-radius: 999px;
+      font-size: 14px; font-weight: 700; cursor: pointer; min-height: 44px;
+    }
+    .split-pill.active { background: var(--orange-dim); border-color: var(--orange); color: var(--orange); }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; margin-bottom: 12px;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .ex-title { font-size: 16px; font-weight: 700; margin: 0; }
+    .last-hint { font-size: 12px; color: var(--muted); margin: 2px 0 10px; }
+    .pr-badge {
+      display: inline-block; background: var(--green-dim); color: var(--green);
+      border: 1px solid rgba(34,197,94,0.4); font-size: 11px; font-weight: 800;
+      padding: 2px 7px; border-radius: 999px; margin-left: 6px;
+    }
+    .set-row {
+      display: grid; grid-template-columns: 32px 1fr 1fr 1fr 44px;
+      gap: 6px; align-items: center; margin-bottom: 8px;
+    }
+    .set-num { font-size: 13px; color: var(--muted); font-weight: 700; text-align: center; }
+    input, select, textarea {
+      width: 100%; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-size: 15px; min-height: 44px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--orange); }
+    textarea { min-height: 60px; resize: vertical; }
+    .effort-btn {
+      font-size: 11px; font-weight: 800; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card-2);
+      color: var(--muted); min-height: 44px; cursor: pointer;
+    }
+    .effort-btn.Easy { color: var(--green); border-color: rgba(34,197,94,0.5); background: var(--green-dim); }
+    .effort-btn.Medium { color: var(--orange); border-color: rgba(249,115,22,0.5); background: var(--orange-dim); }
+    .effort-btn.Hard { color: #f87171; border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.16); }
+    .check-btn {
+      width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--muted); font-size: 18px; font-weight: 800; cursor: pointer;
+    }
+    .check-btn.done { background: var(--green); border-color: var(--green); color: #052e16; }
+    .btn {
+      width: 100%; border: 0; border-radius: 12px; padding: 13px 16px;
+      font-size: 15px; font-weight: 800; cursor: pointer; min-height: 46px;
+    }
+    .btn-orange { background: var(--orange); color: #0a0a0a; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-ghost {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; font-size: 13px; border-radius: 10px; font-weight: 700; cursor: pointer;
+    }
+    .row-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .timer-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #141416; border-top: 2px solid var(--orange);
+      padding: 12px 16px; display: none; align-items: center; justify-content: space-between;
+      z-index: 50;
+    }
+    .timer-bar.show { display: flex; }
+    .timer-time { font-size: 24px; font-weight: 900; color: var(--orange); font-variant-numeric: tabular-nums; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal-bg.show { display: flex; }
+    .modal {
+      width: 100%; max-width: 400px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 18px; padding: 18px;
+    }
+    .small { font-size: 12px; color: var(--muted); }
+    .plate-chip {
+      display: inline-block; padding: 6px 10px; border-radius: 8px;
+      background: var(--orange-dim); color: var(--orange); font-weight: 800;
+      margin: 4px 6px 0 0; font-size: 13px;
+    }
+    .hist-item { border-left: 3px solid var(--orange); padding-left: 10px; margin-bottom: 12px; }
+    .hist-item.cardio { border-left-color: var(--green); }
+    .col-head {
+      display: grid; grid-template-columns: 32px 1fr 1fr 1fr 44px;
+      gap: 6px; font-size: 11px; color: var(--muted); text-transform: uppercase;
+      margin-bottom: 6px; text-align: center; font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">Split<span>Log</span></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-ghost" onclick="openPlateCalc()">Plates</button>
+        <button class="btn-ghost" onclick="exportCSV()">CSV</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="log" onclick="switchTab('log')">Workout</button>
+      <button class="tab" data-tab="cardio" onclick="switchTab('cardio')">Cardio</button>
+      <button class="tab" data-tab="history" onclick="switchTab('history')">History</button>
+      <button class="tab" data-tab="body" onclick="switchTab('body')">Body</button>
+    </div>
+
+    <div id="view-log"></div>
+    <div id="view-cardio" style="display:none;"></div>
+    <div id="view-history" style="display:none;"></div>
+    <div id="view-body" style="display:none;"></div>
+  </div>
+
+  <div id="timer-bar" class="timer-bar">
+    <div>
+      <div class="small">REST TIMER</div>
+      <div class="timer-time" id="timer-display">01:30</div>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button class="btn-ghost" onclick="adjustTimer(-15)">-15s</button>
+      <button class="btn-ghost" onclick="adjustTimer(15)">+15s</button>
+      <button class="btn-ghost" style="color:#f87171" onclick="stopTimer()">Skip</button>
+    </div>
+  </div>
+
+  <div id="plate-modal" class="modal-bg" onclick="if(event.target===this) closePlateCalc()">
+    <div class="modal">
+      <div class="card-head">
+        <h3 class="ex-title">Barbell Plate Calculator (20kg bar)</h3>
+        <button class="btn-ghost" onclick="closePlateCalc()">Close</button>
+      </div>
+      <label class="small">Target total weight (kg)</label>
+      <input id="plate-input" type="number" step="2.5" value="60" oninput="calcPlates()" style="margin:6px 0 12px;" />
+      <div id="plate-output"></div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = "splitlog_v1";
+    const DEFAULT_ROUTINES = {
+      Push: ["Bench Press", "Overhead Press", "Incline DB Press", "Lateral Raises", "Cable Crunches"],
+      Pull: ["Barbell Row", "Lat Pulldown", "Seated Cable Row", "Face Pulls", "Hanging Leg Raises"],
+      Legs: ["Back Squat", "Romanian Deadlift", "Leg Press", "Leg Curls", "Calf Raises"],
+      Arms: ["Barbell Curl", "Hammer Curl", "Cable Tricep Pushdown", "Skullcrushers"]
+    };
+
+    const loadState = () => {
+      try {
+        const s = JSON.parse(localStorage.getItem(KEY));
+        if (s && s.history) return s;
+      } catch {}
+      return {
+        activeSplit: "Push",
+        restSeconds: 90,
+        drafts: {},
+        history: [],
+        cardio: [],
+        bodyweight: []
+      };
+    };
+
+    let state = loadState();
+    const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+
+    const getDraft = (split) => {
+      if (!state.drafts[split]) {
+        state.drafts[split] = DEFAULT_ROUTINES[split].map((name) => ({
+          name,
+          notes: "",
+          sets: [
+            { weight: "", reps: "", effort: "Medium", done: false },
+            { weight: "", reps: "", effort: "Medium", done: false },
+            { weight: "", reps: "", effort: "Medium", done: false }
+          ]
+        }));
+      }
+      return state.drafts[split];
+    };
+
+    const getBestForExercise = (name) => {
+      let bestW = 0, bestR = 0;
+      state.history.forEach((w) => {
+        w.exercises.forEach((ex) => {
+          if (ex.name.toLowerCase() === name.toLowerCase()) {
+            ex.sets.forEach((s) => {
+              const wt = parseFloat(s.weight) || 0;
+              const rp = parseInt(s.reps) || 0;
+              if (s.done && wt > bestW) { bestW = wt; bestR = rp; }
+            });
+          }
+        });
+      });
+      return bestW > 0 ? { weight: bestW, reps: bestR } : null;
+    };
+
+    const switchTab = (tab) => {
+      document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      ["log", "cardio", "history", "body"].forEach((t) => {
+        document.getElementById("view-" + t).style.display = t === tab ? "block" : "none";
+      });
+      if (tab === "log") renderLog();
+      if (tab === "cardio") renderCardio();
+      if (tab === "history") renderHistory();
+      if (tab === "body") renderBody();
+    };
+
+    // REST TIMER
+    let timerId = null;
+    let remaining = 0;
+    const fmtTime = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    const startTimer = (sec = state.restSeconds) => {
+      clearInterval(timerId);
+      remaining = Math.max(0, sec);
+      document.getElementById("timer-bar").classList.add("show");
+      document.getElementById("timer-display").textContent = fmtTime(remaining);
+      timerId = setInterval(() => {
+        remaining--;
+        if (remaining <= 0) {
+          stopTimer();
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        } else {
+          document.getElementById("timer-display").textContent = fmtTime(remaining);
+        }
+      }, 1000);
+    };
+    const adjustTimer = (delta) => {
+      remaining = Math.max(0, remaining + delta);
+      document.getElementById("timer-display").textContent = fmtTime(remaining);
+    };
+    const stopTimer = () => {
+      clearInterval(timerId);
+      document.getElementById("timer-bar").classList.remove("show");
+    };
+
+    // WORKOUT LOGGER
+    const renderLog = () => {
+      const el = document.getElementById("view-log");
+      const draft = getDraft(state.activeSplit);
+      const splits = Object.keys(DEFAULT_ROUTINES);
+
+      el.innerHTML = `
+        <div class="splits">
+          ${splits.map((s) => `<button class="split-pill ${s === state.activeSplit ? "active" : ""}" onclick="state.activeSplit='${s}';save();renderLog();">${s}</button>`).join("")}
+        </div>
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;">
+          <span class="small">Default rest timer</span>
+          <div style="display:flex;gap:6px;">
+            ${[60, 90, 120, 180].map((sec) => `<button class="btn-ghost" style="${state.restSeconds === sec ? "border-color:#f97316;color:#f97316" : ""}" onclick="state.restSeconds=${sec};save();renderLog();">${sec}s</button>`).join("")}
+          </div>
+        </div>
+        ${draft.map((ex, ei) => {
+          const best = getBestForExercise(ex.name);
+          return `
+            <div class="card">
+              <div class="card-head">
+                <h3 class="ex-title">${ex.name}</h3>
+                <button class="btn-ghost" style="color:#a1a1aa;padding:4px 8px;" onclick="removeExercise(${ei})">✕</button>
+              </div>
+              <div class="last-hint">${best ? `Best: ${best.weight} kg × ${best.reps} reps` : "No previous session yet"}</div>
+              <div class="col-head"><span>Set</span><span>kg</span><span>Reps</span><span>Effort</span><span>Done</span></div>
+              ${ex.sets.map((st, si) => {
+                const isPR = st.done && best && (parseFloat(st.weight) || 0) > best.weight;
+                return `
+                  <div class="set-row">
+                    <div class="set-num">${si + 1}${isPR ? '<div style="color:#22c55e;font-size:9px;">PR</div>' : ""}</div>
+                    <input type="number" step="0.5" placeholder="kg" value="${st.weight}" oninput="updateSet(${ei},${si},'weight',this.value)" />
+                    <input type="number" placeholder="reps" value="${st.reps}" oninput="updateSet(${ei},${si},'reps',this.value)" />
+                    <button class="effort-btn ${st.effort}" onclick="cycleEffort(${ei},${si})">${st.effort}</button>
+                    <button class="check-btn ${st.done ? "done" : ""}" onclick="toggleDone(${ei},${si})">${st.done ? "✓" : "○"}</button>
+                  </div>
+                `;
+              }).join("")}
+              <input placeholder="Exercise note (e.g. seat height 4)" value="${ex.notes}" oninput="updateNote(${ei},this.value)" style="margin-top:6px;font-size:13px;" />
+              <div class="row-actions">
+                <button class="btn-ghost" onclick="addSet(${ei})">+ Add Set</button>
+                <button class="btn-ghost" onclick="startTimer()">Start Rest</button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+        <button class="btn-ghost" style="width:100%;margin-bottom:12px;min-height:44px;" onclick="addExercise()">+ Add Exercise</button>
+        <button class="btn btn-green" onclick="finishWorkout()">Finish & Save ${state.activeSplit} Workout</button>
+      `;
+    };
+
+    const updateSet = (ei, si, field, val) => { getDraft(state.activeSplit)[ei].sets[si][field] = val; save(); };
+    const updateNote = (ei, val) => { getDraft(state.activeSplit)[ei].notes = val; save(); };
+    const cycleEffort = (ei, si) => {
+      const order = ["Easy", "Medium", "Hard"];
+      const st = getDraft(state.activeSplit)[ei].sets[si];
+      st.effort = order[(order.indexOf(st.effort) + 1) % 3];
+      save(); renderLog();
+    };
+    const toggleDone = (ei, si) => {
+      const st = getDraft(state.activeSplit)[ei].sets[si];
+      st.done = !st.done;
+      save();
+      if (st.done) startTimer();
+      renderLog();
+    };
+    const addSet = (ei) => {
+      const ex = getDraft(state.activeSplit)[ei];
+      const prev = ex.sets[ex.sets.length - 1] || { weight: "", reps: "", effort: "Medium" };
+      ex.sets.push({ weight: prev.weight, reps: prev.reps, effort: "Medium", done: false });
+      save(); renderLog();
+    };
+    const addExercise = () => {
+      const name = prompt("Exercise name:");
+      if (!name) return;
+      getDraft(state.activeSplit).push({
+        name: name.trim(), notes: "",
+        sets: [{ weight: "", reps: "", effort: "Medium", done: false }]
+      });
+      save(); renderLog();
+    };
+    const removeExercise = (ei) => {
+      if (!confirm("Remove this exercise from today's draft?")) return;
+      getDraft(state.activeSplit).splice(ei, 1);
+      save(); renderLog();
+    };
+    const finishWorkout = () => {
+      const draft = getDraft(state.activeSplit);
+      const completed = draft.map((ex) => ({
+        name: ex.name, notes: ex.notes,
+        sets: ex.sets.filter((s) => s.done && (s.weight || s.reps))
+      })).filter((ex) => ex.sets.length > 0);
+      if (!completed.length) { alert("Tick at least one completed set before saving."); return; }
+      state.history.unshift({
+        id: Date.now(),
+        date: new Date().toISOString(),
+        split: state.activeSplit,
+        exercises: completed
+      });
+      delete state.drafts[state.activeSplit];
+      stopTimer();
+      save();
+      alert(`${state.activeSplit} workout saved!`);
+      switchTab("history");
+    };
+
+    // CARDIO
+    const renderCardio = () => {
+      const el = document.getElementById("view-cardio");
+      el.innerHTML = `
+        <div class="card">
+          <h3 class="ex-title" style="margin-bottom:10px;">Log Cardio Session</h3>
+          <label class="small">Activity</label>
+          <select id="c-activity" style="margin:4px 0 10px;">
+            <option>Treadmill Run</option><option>Outdoor Run</option>
+            <option>Incline Walk</option><option>Bike</option><option>Rower</option>
+          </select>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <div><label class="small">Minutes</label><input id="c-mins" type="number" placeholder="20" /></div>
+            <div><label class="small">Distance (km)</label><input id="c-km" type="number" step="0.1" placeholder="Optional" /></div>
+          </div>
+          <label class="small">Effort</label>
+          <select id="c-effort" style="margin:4px 0 10px;">
+            <option>Easy</option><option selected>Medium</option><option>Hard</option>
+          </select>
+          <label class="small">Notes</label>
+          <textarea id="c-notes" placeholder="How did it feel?"></textarea>
+          <button class="btn btn-green" style="margin-top:12px;" onclick="saveCardio()">Mark Cardio Done</button>
+        </div>
+      `;
+    };
+    const saveCardio = () => {
+      const mins = document.getElementById("c-mins").value;
+      if (!mins) { alert("Enter duration in minutes."); return; }
+      state.cardio.unshift({
+        id: Date.now(), date: new Date().toISOString(),
+        activity: document.getElementById("c-activity").value,
+        mins, km: document.getElementById("c-km").value,
+        effort: document.getElementById("c-effort").value,
+        notes: document.getElementById("c-notes").value
+      });
+      save();
+      alert("Cardio session saved!");
+      switchTab("history");
+    };
+
+    // HISTORY
+    const renderHistory = () => {
+      const el = document.getElementById("view-history");
+      const items = [
+        ...state.history.map((h) => ({ type: "lift", date: h.date, data: h })),
+        ...state.cardio.map((c) => ({ type: "cardio", date: c.date, data: c }))
+      ].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      if (!items.length) {
+        el.innerHTML = `<div class="card small">No workouts saved yet. Finish a workout or cardio session and it will show up here.</div>`;
+        return;
+      }
+      el.innerHTML = items.map((item) => {
+        const d = new Date(item.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+        if (item.type === "cardio") {
+          const c = item.data;
+          return `<div class="card"><div class="hist-item cardio">
+            <div style="font-weight:800;">${c.activity} <span class="pr-badge">${c.effort}</span></div>
+            <div class="small">${d} · ${c.mins} min${c.km ? ` · ${c.km} km` : ""}</div>
+            ${c.notes ? `<div class="small" style="margin-top:4px;color:#e4e4e7;">${c.notes}</div>` : ""}
+          </div></div>`;
+        }
+        const w = item.data;
+        return `<div class="card"><div class="hist-item">
+          <div style="font-weight:800;">${w.split} Day</div>
+          <div class="small" style="margin-bottom:6px;">${d}</div>
+          ${w.exercises.map((ex) => `<div style="font-size:13px;margin-bottom:4px;"><b>${ex.name}:</b> ${ex.sets.map((s) => `${s.weight}kg×${s.reps}`).join(", ")}</div>`).join("")}
+        </div></div>`;
+      }).join("");
+    };
+
+    // BODYWEIGHT
+    const renderBody = () => {
+      const el = document.getElementById("view-body");
+      el.innerHTML = `
+        <div class="card">
+          <h3 class="ex-title" style="margin-bottom:10px;">Log Bodyweight</h3>
+          <div style="display:flex;gap:8px;">
+            <input id="bw-input" type="number" step="0.1" placeholder="Weight in kg" />
+            <button class="btn btn-orange" style="width:120px;" onclick="saveBW()">Save</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="ex-title" style="margin-bottom:8px;">Recent Weigh-Ins</h3>
+          ${state.bodyweight.length ? state.bodyweight.map((b) => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;"><span>${new Date(b.date).toLocaleDateString("en-GB")}</span><b>${b.weight} kg</b></div>`).join("") : `<div class="small">No weigh-ins logged yet.</div>`}
+        </div>
+      `;
+    };
+    const saveBW = () => {
+      const w = parseFloat(document.getElementById("bw-input").value);
+      if (!w) return;
+      state.bodyweight.unshift({ date: new Date().toISOString(), weight: w });
+      save(); renderBody();
+    };
+
+    // PLATE CALCULATOR
+    const openPlateCalc = () => { document.getElementById("plate-modal").classList.add("show"); calcPlates(); };
+    const closePlateCalc = () => { document.getElementById("plate-modal").classList.remove("show"); };
+    const calcPlates = () => {
+      const total = parseFloat(document.getElementById("plate-input").value) || 0;
+      const out = document.getElementById("plate-output");
+      if (total <= 20) { out.innerHTML = `<div class="small">Empty 20kg bar (no plates needed).</div>`; return; }
+      let perSide = (total - 20) / 2;
+      const plates = [25, 20, 15, 10, 5, 2.5, 1.25];
+      const used = [];
+      plates.forEach((p) => {
+        while (perSide >= p - 0.001) { used.push(p); perSide -= p; }
+      });
+      out.innerHTML = `<div class="small" style="margin-bottom:6px;">Load per side:</div>` +
+        used.map((p) => `<span class="plate-chip">${p} kg</span>`).join("") +
+        (perSide > 0.1 ? `<div class="small" style="margin-top:8px;color:#f87171;">Remainder: ${perSide.toFixed(2)} kg per side</div>` : "");
+    };
+
+    // CSV EXPORT
+    const exportCSV = () => {
+      const rows = [["Date", "Split", "Exercise", "Weight_kg", "Reps", "Effort"]];
+      state.history.forEach((w) => w.exercises.forEach((ex) => ex.sets.forEach((s) => {
+        rows.push([w.date.slice(0, 10), w.split, `"${ex.name}"`, s.weight, s.reps, s.effort]);
+      })));
+      const blob = new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "splitlog-workouts.csv";
+      a.click();
+    };
+
+    renderLog();
+  </script>
+</body>
+</html>
